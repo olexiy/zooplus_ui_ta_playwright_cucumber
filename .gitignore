@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+yarn.lock
+
+# Test reports
+reports/
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+
+# Screenshots and videos
+screenshots/
+videos/
+
+# Playwright MCP screenshots (temp files)
+.playwright-mcp/
+
+# TypeScript build
+dist/
+*.js
+*.js.map
+
+# Keep important JS config files
+!cucumber.js
+!run-smoke-tests.js
+!smoke-test.config.js
+!playwright.config.js
+
+# IDE
+.idea/
+.vscode/
+.claude/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Playwright
+playwright/.cache/
+.playwright/
+
+# Cucumber
+.cucumber/
