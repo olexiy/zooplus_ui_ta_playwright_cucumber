@@ -1,40 +1,7 @@
 import { When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
 import { CustomWorld } from '../support/world';
-
-// Helper function to detect if mobile viewport
-function isMobileViewport(): boolean {
-  const width = parseInt(process.env.VIEWPORT_WIDTH || '1920');
-  return width < 768;
-}
-
-// Helper function to open mobile menu if needed
-async function openMobileMenuIfNeeded(world: CustomWorld) {
-  if (isMobileViewport()) {
-    try {
-      const mobileMenuSelectors = [
-        'button[data-zta*="mobile-menu"]',
-        'button[aria-label*="menu"]',
-        'button[aria-label*="Menu"]',
-        '[class*="hamburger"]',
-        'button:has-text("☰")',
-        '[data-zta*="burger"]'
-      ];
-
-      for (const selector of mobileMenuSelectors) {
-        const menuButton = world.page.locator(selector);
-        if (await menuButton.count() > 0 && await menuButton.isVisible()) {
-          await menuButton.click();
-          await world.page.waitForTimeout(500);
-          return true;
-        }
-      }
-    } catch (error) {
-      // Mobile menu might not be needed or already open
-    }
-  }
-  return false;
-}
+import { isMobileViewport } from '../support/helpers';
 
 Then('search term should be highlighted', async function (this: CustomWorld) {
   // Just verify we're on a search results page
@@ -69,34 +36,12 @@ Then('no results message should be displayed', async function (this: CustomWorld
 });
 
 When('I start typing {string} in search box', async function (this: CustomWorld, searchText: string) {
-  // Open mobile menu if on mobile
-  await openMobileMenuIfNeeded(this);
+  // Use specific selector for mobile vs desktop
+  const searchSelector = isMobileViewport()
+    ? '#search_query_field_mobile'  // Mobile-specific search input
+    : 'input[type="search"]';  // Desktop search input
 
-  // Find search box with different selectors for mobile/desktop
-  const searchSelectors = isMobileViewport()
-    ? ['input[type="search"]', 'input[name="q"]', '[data-zta*="search"] input', 'input[placeholder*="suchen"]']
-    : ['input[type="search"]', 'input[name="search"]', '[data-zta="searchBoxInput"]', 'input[name="q"]'];
-
-  let searchBox = null;
-  for (const selector of searchSelectors) {
-    const locator = this.page.locator(selector);
-    const count = await locator.count();
-    if (count > 0) {
-      for (let i = 0; i < count; i++) {
-        const element = locator.nth(i);
-        if (await element.isVisible()) {
-          searchBox = element;
-          break;
-        }
-      }
-      if (searchBox) break;
-    }
-  }
-
-  if (!searchBox) {
-    throw new Error('Search box not found');
-  }
-
+  const searchBox = this.page.locator(searchSelector).first();
   await searchBox.click();
   await searchBox.fill(searchText);
   await this.page.waitForTimeout(1000); // Wait for suggestions to appear

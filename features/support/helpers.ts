@@ -36,22 +36,18 @@ export async function openMobileMenuIfNeeded(world: CustomWorld): Promise<boolea
   }
 
   try {
-    const mobileMenuSelectors = [
-      'button[data-zta*="mobile-menu"]',
-      'button[aria-label*="menu"]',
-      'button[aria-label*="Menu"]',
-      '[class*="hamburger"]',
-      'button:has-text("☰")',
-      '[data-zta*="burger"]'
-    ];
+    // Try to find the mobile menu button using the exact selector found via Playwright MCP
+    const mobileMenuButton = world.page.locator('button[aria-label="Menü"]');
 
-    for (const selector of mobileMenuSelectors) {
-      const menuButton = world.page.locator(selector);
-      if (await menuButton.count() > 0 && await menuButton.isVisible()) {
-        await menuButton.click();
+    if (await mobileMenuButton.count() > 0 && await mobileMenuButton.isVisible()) {
+      const isExpanded = await mobileMenuButton.getAttribute('aria-expanded');
+
+      // Only click if menu is not already expanded
+      if (isExpanded !== 'true') {
+        await mobileMenuButton.click();
         await world.page.waitForTimeout(500);
-        return true;
       }
+      return true;
     }
   } catch (error) {
     // Mobile menu might not be needed or already open
