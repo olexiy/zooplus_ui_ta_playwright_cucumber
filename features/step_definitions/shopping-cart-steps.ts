@@ -1,40 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { expect } from '@playwright/test';
 import { CustomWorld } from '../support/world';
-
-// Helper function to detect if mobile viewport
-function isMobileViewport(): boolean {
-  const width = parseInt(process.env.VIEWPORT_WIDTH || '1920');
-  return width < 768;
-}
-
-// Helper function to open mobile menu if needed
-async function openMobileMenuIfNeeded(world: CustomWorld) {
-  if (isMobileViewport()) {
-    try {
-      const mobileMenuSelectors = [
-        'button[data-zta*="mobile-menu"]',
-        'button[aria-label*="menu"]',
-        'button[aria-label*="Menu"]',
-        '[class*="hamburger"]',
-        'button:has-text("☰")',
-        '[data-zta*="burger"]'
-      ];
-
-      for (const selector of mobileMenuSelectors) {
-        const menuButton = world.page.locator(selector);
-        if (await menuButton.count() > 0 && await menuButton.isVisible()) {
-          await menuButton.click();
-          await world.page.waitForTimeout(500);
-          return true;
-        }
-      }
-    } catch (error) {
-      // Mobile menu might not be needed or already open
-    }
-  }
-  return false;
-}
+import { isMobileViewport, openMobileMenuIfNeeded } from '../support/helpers';
 
 Given('I have accepted cookies', async function (this: CustomWorld) {
   // This is already handled in the homepage step
@@ -42,39 +9,24 @@ Given('I have accepted cookies', async function (this: CustomWorld) {
 });
 
 When('I navigate to {string} category', async function (this: CustomWorld, category: string) {
-  // Open mobile menu if on mobile
-  await openMobileMenuIfNeeded(this);
+  if (isMobileViewport()) {
+    // Mobile: Open menu, click category button, then click "Alles anzeigen" link
+    await openMobileMenuIfNeeded(this);
 
-  // Look for category link in navigation
-  const categorySelectors = [
-    `a[href*="${category.toLowerCase()}"]`,
-    `a:has-text("${category}")`,
-    `nav a:has-text("${category}")`,
-    `a[href*="/shop/${category.toLowerCase()}"]`
-  ];
+    // Click on category button (e.g., "Hundefutter & Zubehör")
+    const categoryButton = this.page.locator(`button:has-text("${category}")`).first();
+    await categoryButton.click();
+    await this.page.waitForTimeout(500);
 
-  let categoryLink = null;
-  for (const selector of categorySelectors) {
-    const locator = this.page.locator(selector);
-    const count = await locator.count();
-    if (count > 0) {
-      // Find first visible link
-      for (let i = 0; i < Math.min(count, 10); i++) {
-        const element = locator.nth(i);
-        if (await element.isVisible()) {
-          categoryLink = element;
-          break;
-        }
-      }
-      if (categoryLink) break;
-    }
+    // Click "Alles anzeigen" link to navigate to category
+    const showAllLink = this.page.locator(`a:has-text("Alles anzeigen")`).first();
+    await showAllLink.click();
+  } else {
+    // Desktop: Direct link click
+    const categoryLink = this.page.locator(`nav a[href*="/shop/${category.toLowerCase()}"]`).first();
+    await categoryLink.click();
   }
 
-  if (!categoryLink) {
-    throw new Error(`Category link for "${category}" not found`);
-  }
-
-  await categoryLink.click();
   await this.page.waitForLoadState('networkidle');
 });
 
